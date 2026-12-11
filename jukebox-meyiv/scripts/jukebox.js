@@ -3,7 +3,7 @@
 // clé facultative, l'API YouTube Data v3 (durées, longues playlists).
 // Seul le MJ écrit, dans deux réglages du monde : « library » (dossiers et morceaux) et « state » (morceau en cours, horodaté
 // avec l'heure du serveur). Chaque client, MJ compris, a son lecteur dans son widget et se cale sur « state » : rien ne transite
-// pendant la lecture et un F5 reprend au bon moment. Les joueurs renvoient seulement leur statut d'écoute (socket).
+// pendant la lecture et un F5 reprend au bon moment. Les joueurs renvoient seulement leur statut d'écoute et leur volume (socket).
 
 const ID = "jukebox-meyiv";
 const SOCKET = `module.${ID}`;
@@ -433,6 +433,7 @@ function rememberDuration(s) {
 
 /* ------------------------------------------------------ statut des joueurs */
 
+// Le statut part avec le volume du joueur : le MJ le voit au survol de son nom (pied de la bibliothèque).
 let lastReport = null;
 function listenStatus() {
   if (!isLive(readChannel(heardKey()))) return "idle";
@@ -445,16 +446,19 @@ function listenStatus() {
 function report(force = false) {
   if (game.user.isGM) return;
   const status = listenStatus();
-  if (!force && status === lastReport) return;
-  lastReport = status;
-  game.socket.emit(SOCKET, { type: "status", user: game.user.id, status });
+  const volume = setting("volume");
+  const muted = setting("muted");
+  const sig = `${status}|${volume}|${muted}`;
+  if (!force && sig === lastReport) return;
+  lastReport = sig;
+  game.socket.emit(SOCKET, { type: "status", user: game.user.id, status, volume, muted });
 }
 
 const listeners = new Map();
 function onSocket(msg) {
   if (msg?.type === "ping" && !game.user.isGM) report(true);
   if (msg?.type === "status" && game.user.isGM) {
-    listeners.set(msg.user, msg.status);
+    listeners.set(msg.user, { status: msg.status, volume: msg.volume, muted: msg.muted });
     Library.refreshFoot();
   }
 }
@@ -969,11 +973,14 @@ const Library = {
     const targets = targetsOf(readTarget());
     root.querySelector(".jbm-foot").innerHTML = `<span><i class="fa-solid fa-headphones"></i> À l'écoute :</span>`
       + (players.length ? `<span class="jbm-who">${players.map(u => {
-        const st = listeners.get(u.id);
+        const info = listeners.get(u.id);
+        const st = info?.status;
         const aimed = !!targets?.includes(u.id);
         const cls = !st ? "is-unknown" : ["ok", "idle"].includes(st) ? "" : st === "blocked" || st === "error" ? "is-warn" : "is-off";
         const note = !st ? "pas de réponse" : LISTEN_LABELS[st];
-        const tip = aimed ? "Entend le son ciblé" : !st ? "Le module ne répond pas chez ce joueur" : "";
+        const vol = !st || info.volume == null ? ""
+          : info.muted ? `Son coupé (volume ${info.volume} %)` : `Volume ${info.volume} %`;
+        const tip = !st ? "Le module ne répond pas chez ce joueur" : [aimed ? "Entend le son ciblé" : "", vol].filter(Boolean).join(" · ");
         return `<span class="jbm-chip ${cls}"${tip ? ` data-tooltip="${tip}"` : ""}><i class="fa-solid ${aimed ? "fa-crosshairs" : "fa-circle"}"></i> ${esc(u.name)}${note ? ` · ${note}` : ""}</span>`;
       }).join("")}</span>` : `<span>aucun joueur connecté</span>`);
   },
