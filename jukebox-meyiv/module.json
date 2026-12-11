@@ -1,14 +1,14 @@
 {
   "id": "jukebox-meyiv",
   "title": "Jukebox Meyiv",
-  "description": "Shared YouTube music driven by the GM: library in colored folders, batch link import, targeted sound for chosen players, draggable widget for everyone (title, volume, mini video), faded when idle; the GM sees each player's volume. Can import the YouTube Jukebox library.",
+  "description": "Shared YouTube music driven by the GM: library in colored folders, batch link import, targeted sound for chosen players, draggable widget for everyone (title, volume, mini video), faded when idle (client setting to keep it opaque); the GM sees each player's volume. Can import the YouTube Jukebox library.",
   "authors": [
     {
       "name": "TitiMonky",
       "url": "https://github.com/TitiMonky"
     }
   ],
-  "version": "1.6.1",
+  "version": "1.7.0",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -22,5 +22,5 @@
   "socket": true,
   "url": "https://github.com/TitiMonky/titimonky-foundry-modules",
   "manifest": "https://raw.githubusercontent.com/TitiMonky/titimonky-foundry-modules/main/jukebox-meyiv/module.json",
-  "download": "https://github.com/TitiMonky/titimonky-foundry-modules/releases/download/jukebox-meyiv-v1.6.1/jukebox-meyiv.zip"
+  "download": "https://github.com/TitiMonky/titimonky-foundry-modules/releases/download/jukebox-meyiv-v1.7.0/jukebox-meyiv.zip"
 }

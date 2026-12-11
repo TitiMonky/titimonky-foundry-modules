@@ -1595,6 +1595,8 @@ function openAdd(text = "") {
 /* ------------------------------------------------------------------- hooks */
 
 const applyTheme = () => document.body.classList.toggle("jbm-light", setting("theme") === "light");
+// Réglage désactivé : body.jbm-opaque, le widget reste opaque même sans la souris dessus.
+const applyFade = () => document.body.classList.toggle("jbm-opaque", !setting("fadeIdle"));
 
 Hooks.once("init", () => {
   const reg = (key, data) => game.settings.register(ID, key, { config: false, ...data });
@@ -1619,6 +1621,12 @@ Hooks.once("init", () => {
     choices: { dark: "Sombre", light: "Clair" },
     name: "Thème du jukebox", hint: "Couleurs du widget et des fenêtres du jukebox sur cet ordinateur.",
     onChange: applyTheme
+  });
+  reg("fadeIdle", {
+    scope: "client", config: true, type: Boolean, default: true,
+    name: "Widget transparent au repos",
+    hint: "Le widget du jukebox s'efface quand la souris n'est pas dessus (2 s après son départ). Décoché : toujours opaque.",
+    onChange: applyFade
   });
   reg("volume", { scope: "client", type: Number, default: 40, onChange: () => { applyVolume(); Widget.update(); report(); } });
   reg("muted", { scope: "client", type: Boolean, default: false, onChange: () => { applyVolume(); Widget.update(); report(); } });
@@ -1658,6 +1666,7 @@ Hooks.on("userConnected", (user, connected) => {
 
 Hooks.once("ready", async () => {
   applyTheme();
+  applyFade();
   Widget.build();
   game.socket.on(SOCKET, onSocket);
   game.modules.get(ID).api = {

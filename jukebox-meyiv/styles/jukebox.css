@@ -132,9 +132,9 @@ body.jbm-light .application.jbm-app {
   pointer-events: auto;
 }
 /* Au repos (ni survol, ni clavier dedans), le widget s'efface pour rester discret : il revient tout de suite au
-   survol, mais ne s'efface que 2 s après le départ de la souris. */
+   survol, mais ne s'efface que 2 s après le départ de la souris. Réglage client « Widget transparent au repos ». */
 .jbm-widget { transition: opacity .2s ease; }
-.jbm-widget:not(:hover):not(:has(:focus-visible)):not(.is-dragging) { opacity: .45; transition: opacity .5s ease 2s; }
+body:not(.jbm-opaque) .jbm-widget:not(:hover):not(:has(:focus-visible)):not(.is-dragging) { opacity: .45; transition: opacity .5s ease 2s; }
 .jbm-widget.is-dragging { cursor: grabbing; opacity: .92; }
 .jbm-w-vid { grid-area: vid; align-self: center; width: 64px; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; background: #000; }
 /* Pas de clic dans la vidéo : un clic la mettrait en pause chez ce joueur seulement. */
