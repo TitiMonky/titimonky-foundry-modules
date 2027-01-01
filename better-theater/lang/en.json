@@ -9,7 +9,8 @@
     "Notify": {
       "Floor": "Better Theater: the GM gives you the floor.",
       "NeedGM": "Better Theater: the GM must be connected to change the theater.",
-      "NotOwner": "Better Theater: you don't own this character."
+      "NotOwner": "Better Theater: you don't own this character.",
+      "NoCharacter": "Better Theater: no assigned character for {names}."
     },
     "Hand": {
       "Raised": "Hand raised ({rank})",
@@ -50,6 +51,8 @@
       "Curtain": "curtain down"
     },
     "Panel": {
+      "All": "Everyone on stage!",
+      "Unknown": "{name}: no assigned character",
       "Back": "Back",
       "AddCharacter": "Add a character",
       "MyCharacters": "My characters",

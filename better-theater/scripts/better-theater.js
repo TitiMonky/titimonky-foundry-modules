@@ -237,6 +237,16 @@ const ACTIONS = {
     s.curtain = !s.curtain;
     return true;
   },
+  // « Tous en scène ! » : une seule écriture pour tout le monde. Ce qui est déjà en scène reste (images du MJ,
+  // personnages de joueurs déconnectés) et le rideau se lève.
+  allOnStage(s, _data, user) {
+    if (!user.isGM) return false;
+    const { actors } = missingPlayers(s);
+    if (!actors.length && !s.curtain) return false;
+    for (const actor of actors) ACTIONS.addActor(s, { actorId: actor.id }, user);
+    s.curtain = false;
+    return true;
+  },
   clear(s, _data, user) {
     if (!user.isGM) return false;
     s.entries = [];
@@ -851,6 +861,31 @@ function stageableActors() {
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, game.i18n.lang));
 }
 
+// Personnage d'un joueur pour « Tous en scène ! » : l'attitré, sinon le seul qu'il possède. S'il en a plusieurs sans
+// attitré, on ne devine pas : le MJ est prévenu.
+function characterOf(user) {
+  if (user.character) return user.character;
+  const owned = game.actors.filter(a => !a.type.startsWith("_") && a.testUserPermission(user, "OWNER"));
+  return owned.length === 1 ? owned[0] : null;
+}
+
+// Joueurs connectés : personnages pas encore en scène, et joueurs dont on ne connaît pas le personnage.
+function missingPlayers(stage) {
+  const actors = new Set(), unknown = [];
+  for (const user of game.users.filter(u => u.active && !u.isGM)) {
+    const actor = characterOf(user);
+    if (!actor) unknown.push(user);
+    else if (!stage.entries.some(e => e.actorId === actor.id)) actors.add(actor);
+  }
+  return { actors: [...actors], unknown };
+}
+
+function allOnStage() {
+  const { unknown } = missingPlayers(readStage());
+  request("allOnStage");
+  if (unknown.length) ui.notifications.warn(t("Notify.NoCharacter", { names: unknown.map(u => u.name).join(", ") }));
+}
+
 const fold = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const LIST_MAX = 50;
 
@@ -897,8 +932,8 @@ const Panel = {
     else this.draw();
   },
 
-  item(act, icon, label, { on = false, danger = false, more = false, disabled = false, tail = null, user = null } = {}) {
-    return `<button type="button" class="bt-item${on ? " bt-on" : ""}" data-act="${act}"${user ? ` data-user="${user}"` : ""}`
+  item(act, icon, label, { on = false, danger = false, more = false, disabled = false, tail = null, user = null, tip = null } = {}) {
+    return `<button type="button" class="bt-item${on ? " bt-on" : ""}" data-act="${act}"${user ? ` data-user="${user}"` : ""}${tip ? ` data-tooltip="${esc(tip)}"` : ""}`
       + `${danger ? " data-danger" : ""}${disabled ? " disabled" : ""}>`
       + `<i class="fa-solid ${icon}"></i><span>${label}</span>`
       + (on ? `<i class="fa-solid fa-check bt-tail"></i>` : more ? `<i class="fa-solid fa-chevron-right bt-tail"></i>`
@@ -921,6 +956,14 @@ const Panel = {
       + `<div class="bt-sep"></div>`;
   },
 
+  // MJ : « Tous en scène ! (n) », n = personnages à ajouter. Grisé quand il n'y a plus rien à faire.
+  allItem(stage) {
+    const { actors, unknown } = missingPlayers(stage);
+    const tip = [...actors.map(a => esc(a.name)), ...unknown.map(u => t("Panel.Unknown", { name: esc(u.name) }))].join(", ");
+    return this.item("all", "fa-bolt", t("Panel.All") + (actors.length ? ` (${actors.length})` : ""),
+      { disabled: !actors.length && !unknown.length && !stage.curtain, tip });
+  },
+
   draw() {
     this.lazy?.disconnect();
     const stage = readStage();
@@ -939,6 +982,7 @@ const Panel = {
         + `<div class="bt-list"></div>`;
     } else if (game.user.isGM) {
       html = this.handItems(stage)
+        + this.allItem(stage)
         + this.item("image", "fa-image", t("Panel.AddImage"))
         + this.item("actors", "fa-user-plus", t("Panel.AddCharacter"), { more: true })
         + this.item("curtain", "fa-person-booth", t("Panel.Curtain"), { on: stage.curtain })
@@ -1022,6 +1066,7 @@ const Panel = {
     if (act === "floor") return giveFloor(b.dataset.user);
     if (act === "lower") return request("lowerHand", { userId: b.dataset.user });
     if (act === "lower-all") return request("lowerAll");
+    if (act === "all") return allOnStage();
     if (act === "image") pickImage();
     else if (act === "add") request("addActor", { actorId: mine[0]?.id });
     else if (act === "remove-mine") mine.filter(isStaged).forEach(a => request("removeActor", { actorId: a.id }));
@@ -1154,6 +1199,7 @@ Hooks.once("ready", () => {
     remove: actor => request("removeActor", { actorId: actor?.id ?? actor }),
     addImage: (img, name) => request("addImage", { img, name }),
     clear: () => request("clear"),
+    allOnStage: () => { if (game.user.isGM) allOnStage(); },
     lowerHands: () => request("lowerAll"),
     // Fait « parler » un portrait chez tout le monde (entrée du théâtre ou id de personnage).
     speak: (idOrActor, ms = 1500) => {
@@ -1179,14 +1225,15 @@ Hooks.on("chatMessage", onChatInput);
 Hooks.on("createChatMessage", onChatMessage);
 Hooks.on("renderPlayers", () => decoratePlayers());
 Hooks.on("renderPlayerList", () => decoratePlayers());   // v12
-// Un joueur qui part baisse sa main.
+// Un joueur qui part baisse sa main. Menu ouvert : « Tous en scène ! » suit les arrivées et les départs.
 Hooks.on("userConnected", (user, active) => {
+  Panel.refresh();
   if (!active && isLeadGM() && handOf(user.id)) run("lowerHand", { userId: user.id }, game.user);
 });
 
 const watched = actor => readStage().entries.some(e => e.actorId === actor?.id);
 Hooks.on("updateActor", actor => { if (watched(actor)) Stage.render(); });
-Hooks.on("updateUser", () => Stage.render());
+Hooks.on("updateUser", () => { Stage.render(); Panel.refresh(); });
 Hooks.on("deleteActor", actor => { if (isLeadGM() && watched(actor)) run("prune", {}, game.user); });
 
 // Fiches (ApplicationV2, dont celles de CSB) : bouton dans le menu de l'en-tête.

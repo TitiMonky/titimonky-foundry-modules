@@ -36,6 +36,10 @@ Players can only change their own characters. Other portraits stay out of their 
 
 ## For the GM
 
+- **Everyone on stage!**: first line of the 🎭 menu. One click adds the character of every connected player and raises the
+  curtain. Whoever is already on stage stays there, so you can set the scene behind the curtain first. Someone joins
+  late? Click again: only the missing characters are added. Each player needs an assigned character (or a single
+  character of their own); otherwise you get a message with their name.
 - **Add an image**: pick any picture; its file name becomes the portrait's name.
 - **Add a character**: a searchable list, player characters first; tick or untick to put them on stage.
 - Click any portrait to:

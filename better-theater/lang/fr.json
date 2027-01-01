@@ -7,7 +7,8 @@
     "Notify": {
       "Floor": "Better Theater : le MJ vous donne la parole.",
       "NeedGM": "Better Theater : le MJ doit être connecté pour modifier le théâtre.",
-      "NotOwner": "Better Theater : ce personnage ne vous appartient pas."
+      "NotOwner": "Better Theater : ce personnage ne vous appartient pas.",
+      "NoCharacter": "Better Theater : aucun personnage attitré pour {names}."
     },
     "Hand": {
       "Raised": "Main levée ({rank})",
@@ -48,6 +49,8 @@
       "Curtain": "rideau baissé"
     },
     "Panel": {
+      "All": "Tous en scène !",
+      "Unknown": "{name} : aucun personnage attitré",
       "Back": "Retour",
       "AddCharacter": "Ajouter un personnage",
       "MyCharacters": "Mes personnages",
